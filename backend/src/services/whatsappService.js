@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { senderJid } = require('./whatsappIdentity');
 const { installWhatsAppSessionLogGuard } = require('./whatsappSessionLogGuard');
+const { disconnectDiagnostic } = require('./whatsappDisconnectDiagnostic');
 let socket;
 let connected = false;
 function safeError(label, error) {
@@ -114,6 +115,7 @@ function createTransport() {
             connected = false;
             stopActivities();
             const code = lastDisconnect?.error?.output?.statusCode;
+            console.warn('WHATSAPP_DISCONNECT', JSON.stringify(disconnectDiagnostic(code, DisconnectReason, attempts)));
             if ([DisconnectReason.loggedOut, DisconnectReason.connectionReplaced].includes(code) || ++attempts > 5) { fatal(); return; }
             reconnectTimer = setTimeout(() => { void pending.then(connect).catch(fatal); }, 2000);
           }
