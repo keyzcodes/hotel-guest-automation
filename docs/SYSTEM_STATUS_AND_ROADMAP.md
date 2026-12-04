@@ -1,5 +1,13 @@
 # Hotel system — working picture and roadmap
-Updated: 18 November 2026
+Updated: 4 December 2026
+
+## WhatsApp disconnect diagnostics 4 December 2026
+
+User-reported AWS state: 1.2 GiB available RAM, 47 GB free disk, container unhealthy with /health returning 503. Container restart count 19 and last OOMKilled false. Startup repeatedly connects to Atlas and begins HTTP listening, then reports guest messaging stopped. A manual restart reproduced the failure. Phone still lists the linked device; this does not establish a working server connection. Underlying disconnect status is not yet known. The source health check requires WhatsApp connectivity when guest messaging is enabled; fatal transport failure triggers application shutdown.
+
+Implemented locally against main a2dd9707b5eaa64f37a000ecead55e2a8e1c1eb4: WHATSAPP_DISCONNECT diagnostic with bounded numeric statusCode, allowlisted reason, attempt and existing retry/stop decision. No error payload, raw message, stack, guest identifier, credential or session key is logged. Reconnect policy, encrypted session storage and ownership checks remain unchanged. Status aliases such as connectionLost/timedOut can share a library code; the emitted name alone does not establish root cause. No session deletion or automatic relinking is introduced.
+
+Verification: three focused diagnostic/session-log-guard tests passed; whatsappService syntax check passed. No production code has been changed on AWS and no reconnect success is claimed. Next: full CI, deploy this diagnostic, collect only WHATSAPP_DISCONNECT lines, then determine the targeted recovery. Second application deployment remains pending while Sesora is unhealthy.
 
 ## Owner-first mobile follow-up — 18 November 2026
 
