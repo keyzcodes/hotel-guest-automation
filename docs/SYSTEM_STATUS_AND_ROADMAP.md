@@ -1,6 +1,16 @@
 # Hotel system — working picture and roadmap
 Updated: 4 December 2026
 
+## Live WhatsApp Web version recovery candidate 4 December 2026
+
+User ran diagnostic image digest 6575d44a91752566c52edb184310255d8b175c49fca26bd77ab346406995b706 directly with Compose after release and rollback both failed readiness. Logs show statusCode 405 on all six connection attempts, followed by transport shutdown, repeated after restart. Pairing remains listed on the phone. Main release metadata still refers to the earlier release; direct diagnostic execution did not mark a successful release.
+
+Leading hypothesis: rejected bundled WhatsApp Web protocol version. Baileys upstream issue 2943, reported 1 December 2026 for the same 7.0.0-rc14 dependency, describes 405 failures with valid linked sessions and reports recovery using fetchLatestWaWebVersion. This is upstream evidence, not proof of recovery on this server. Source: https://github.com/WhiskeySockets/Baileys/issues/2943 .
+
+Implemented separately from main 700644a: select a validated live WhatsApp Web version at startup via the existing Baileys helper, bounded to eight seconds with cancellation; use the bundled version only as an explicitly logged fallback. Pass the selected version to all sockets created during that startup. Log only source and the numeric version triple. No library upgrade, stored-session deletion, re-pairing, guest workflow change or health-check bypass. Fallback can still produce 405 if its bundled version is rejected; the source log makes this visible.
+
+Verification: seven focused version/disconnect/privacy tests passed, plus transport syntax validation. Installed rc14 exports checked without starting a WhatsApp socket. Full CI and actual AWS reconnection/message tests remain pending. After a healthy managed release, confirm WHATSAPP_WEB_VERSION source live, WhatsApp connected, /health OK and a fresh inbound/reply exchange. Do not deploy the second application until recovery is verified.
+
 ## WhatsApp disconnect diagnostics 4 December 2026
 
 User-reported AWS state: 1.2 GiB available RAM, 47 GB free disk, container unhealthy with /health returning 503. Container restart count 19 and last OOMKilled false. Startup repeatedly connects to Atlas and begins HTTP listening, then reports guest messaging stopped. A manual restart reproduced the failure. Phone still lists the linked device; this does not establish a working server connection. Underlying disconnect status is not yet known. The source health check requires WhatsApp connectivity when guest messaging is enabled; fatal transport failure triggers application shutdown.

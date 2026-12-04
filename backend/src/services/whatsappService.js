@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { senderJid } = require('./whatsappIdentity');
 const { installWhatsAppSessionLogGuard } = require('./whatsappSessionLogGuard');
 const { disconnectDiagnostic } = require('./whatsappDisconnectDiagnostic');
+const { selectWebVersion } = require('./whatsappWebVersion');
 let socket;
 let connected = false;
 function safeError(label, error) {
@@ -41,12 +42,14 @@ function createTransport() {
     mount() {},
     async start(onFailure) {
       installWhatsAppSessionLogGuard();
-      const [{ default: makeWASocket, BufferJSON, DisconnectReason, initAuthCreds, proto }, { MongoClient }, qr, { sessionCodec }] = await Promise.all([
+      const [{ default: makeWASocket, BufferJSON, DisconnectReason, initAuthCreds, proto, fetchLatestWaWebVersion, DEFAULT_CONNECTION_CONFIG }, { MongoClient }, qr, { sessionCodec }] = await Promise.all([
         import('@whiskeysockets/baileys'), import('mongodb'), import('qrcode-terminal'), import('./whatsappSessionCodec.mjs')
       ]);
       fatal = () => { connected = false; stopActivities(); onFailure(); };
       const uri = process.env.WHATSAPP_SESSION_MONGO_URI;
       if (!/^mongodb(?:\+srv)?:\/\/[^/]+\/sesora_whatsapp_lab(?:\?|$)/.test(uri || '')) throw Error('Use a lab-only WHATSAPP_SESSION_MONGO_URI for sesora_whatsapp_lab.');
+      const webVersion = await selectWebVersion(fetchLatestWaWebVersion, DEFAULT_CONNECTION_CONFIG.version);
+      console.info('WHATSAPP_WEB_VERSION', JSON.stringify(webVersion));
       codec = sessionCodec(process.env.WHATSAPP_SESSION_KEY, BufferJSON);
       client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
       await client.connect();
@@ -77,6 +80,7 @@ function createTransport() {
         if (stopping) return;
         connected = false;
         socket = makeWASocket({
+          version: webVersion.version,
           logger: silent, syncFullHistory: false, markOnlineOnConnect: false,
           auth: {
             creds: state.creds,
